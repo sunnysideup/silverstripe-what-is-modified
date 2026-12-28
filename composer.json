@@ -1,0 +1,43 @@
+{
+  "name": "sunnysideup/what-is-modified",
+  "description": "Add some functionality in the CMS that shows the difference between the Draft (Stage) and the Published (Live) version.",
+  "type": "silverstripe-vendormodule",
+  "keywords": [
+    "draft",
+    "live",
+    "modified",
+    "published",
+    "unpublished",
+    "stage",
+    "review"
+  ],
+  "license": "BSD-3-Clause",
+  "require": {
+    "silverstripe/framework": "^6.0",
+    "silverstripe/admin": "^3.0"
+  },
+  "require-dev": {},
+  "autoload": {
+    "psr-4": {
+      "Sunnysideup\\WhatIsModified\\": "src/"
+    }
+  },
+  "extra": {
+    "expose": [
+      "client/dist"
+    ]
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "bin": [
+    "bin/sake-npm-build-what-is-modified.sh",
+    "bin/sake-npm-watch-what-is-modified.sh"
+  ],
+  "authors": [
+    {
+      "name": "Nicolaas Thiemen Francken",
+      "email": "modules@sunnysideup.co.nz",
+      "role": "lead developer"
+    }
+  ]
+}
