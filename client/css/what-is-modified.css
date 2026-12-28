@@ -1,0 +1,117 @@
+.what-is-modified {
+  width: min(60rem, 92vw);
+  max-height: 86vh;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #43536d;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 30%);
+  overflow: auto;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 45%);
+  }
+
+  & ins,
+  & del {
+    padding: 0.1em 0.25em;
+    border-radius: 0.2em;
+    color: inherit;
+    box-decoration-break: clone;
+  }
+
+  & ins {
+    background: #d3f4dc;
+    text-decoration: none;
+  }
+
+  & del {
+    background: #fbdcdc;
+    text-decoration: line-through;
+  }
+
+  /* Whole paragraphs, lists, tables and so on that were added or removed */
+  & :is(ins, del):has(> :is(p, div, ul, ol, dl, table, blockquote, figure, pre, h1, h2, h3, h4, h5, h6)) {
+    display: block;
+    padding: 0.4rem 0.5rem;
+
+    & > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  & .alert {
+    margin-right: 3.5rem;
+  }
+
+  & img {
+    max-width: 15rem;
+    height: auto;
+    vertical-align: middle;
+  }
+}
+
+.what-is-modified__close {
+  position: sticky;
+  z-index: 1;
+  top: 0.75rem;
+  float: right;
+  margin: 0.75rem;
+}
+
+.what-is-modified__body {
+  padding: 1.5rem;
+}
+
+.what-is-modified__title {
+  margin: 0 0 0.75rem;
+  font-size: 1.4rem;
+}
+
+.what-is-modified__legend {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.what-is-modified__item + .what-is-modified__item {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #ced5e1;
+}
+
+.what-is-modified__item-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.what-is-modified__status {
+  padding: 0.15em 0.6em;
+  border-radius: 1em;
+  background: #e5eaf2;
+  font-size: 0.75rem;
+}
+
+.what-is-modified__fields {
+  margin: 0;
+
+  & dt {
+    margin-bottom: 0.25rem;
+  }
+
+  & dd {
+    margin: 0 0 1.25rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #dbe0e9;
+    border-radius: 0.25rem;
+    overflow-wrap: anywhere;
+
+    & > :last-child {
+      margin-bottom: 0;
+    }
+  }
+}

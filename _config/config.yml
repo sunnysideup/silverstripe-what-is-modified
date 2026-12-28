@@ -1,1 +1,27 @@
-# see https://docs.silverstripe.org/en/developer_guides/configuration/configuration/
+---
+Name: what-is-modified
+---
+SilverStripe\Admin\LeftAndMain:
+  extra_requirements_javascript:
+    - 'sunnysideup/what-is-modified: client/js/what-is-modified.js'
+  extra_requirements_css:
+    - 'sunnysideup/what-is-modified: client/css/what-is-modified.css'
+
+# Pages, and anything else edited through getCMSActions()
+SilverStripe\ORM\DataObject:
+  extensions:
+    WhatIsModified: Sunnysideup\WhatIsModified\Extensions\RecordActionsExtension
+
+# Records edited in a GridField, including ModelAdmin
+SilverStripe\Forms\GridField\GridFieldDetailForm_ItemRequest:
+  extensions:
+    WhatIsModified: Sunnysideup\WhatIsModified\Extensions\GridFieldItemRequestExtension
+---
+Name: what-is-modified-assets
+Only:
+  moduleexists: silverstripe/asset-admin
+---
+# Files and images
+SilverStripe\AssetAdmin\Forms\FileFormFactory:
+  extensions:
+    WhatIsModified: Sunnysideup\WhatIsModified\Extensions\FileFormFactoryExtension

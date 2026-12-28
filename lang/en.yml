@@ -1,0 +1,21 @@
+en:
+  Sunnysideup\WhatIsModified\Model\DiffButton:
+    CLOSE: Close
+    DESCRIPTION: 'Show the differences between draft and live'
+    ERROR: 'The differences could not be loaded. Please try again.'
+    LABEL: 'What is modified?'
+    LOADING: 'Comparing draft and live…'
+    UNSAVED: 'You have unsaved edits. Save the draft first to see them here.'
+  Sunnysideup\WhatIsModified\Model\FieldComparison:
+    'NO': 'No'
+    'YES': 'Yes'
+  Sunnysideup\WhatIsModified\Model\StageComparison:
+    HEADING: 'What is modified in “{title}”?'
+    HIDDEN: 'Also changed, but not in the edit form: {fields}'
+    LINKED: 'Added here'
+    MODIFIED: Modified
+    NEW: New
+    NONE: 'The content is the same. The draft was saved again after it was last published, but no fields differ.'
+    ONDRAFT: 'In the draft'
+    ONLIVE: 'Live now'
+    REMOVED: Removed
