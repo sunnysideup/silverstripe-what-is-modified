@@ -3,9 +3,9 @@ Name: what-is-modified
 ---
 SilverStripe\Admin\LeftAndMain:
   extra_requirements_javascript:
-    - 'sunnysideup/what-is-modified: client/js/what-is-modified.js'
+    - 'sunnysideup/what-is-modified: client/dist/js/what-is-modified.js'
   extra_requirements_css:
-    - 'sunnysideup/what-is-modified: client/css/what-is-modified.css'
+    - 'sunnysideup/what-is-modified: client/dist/css/what-is-modified.css'
 
 # Pages, and anything else edited through getCMSActions()
 SilverStripe\ORM\DataObject:

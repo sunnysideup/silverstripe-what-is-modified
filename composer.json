@@ -29,10 +29,6 @@
   },
   "minimum-stability": "dev",
   "prefer-stable": true,
-  "bin": [
-    "bin/sake-npm-build-what-is-modified.sh",
-    "bin/sake-npm-watch-what-is-modified.sh"
-  ],
   "authors": [
     {
       "name": "Nicolaas Thiemen Francken",
