@@ -2,6 +2,7 @@
 
 namespace Sunnysideup\WhatIsModified\Model;
 
+use Generator;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Model\ModelData;
@@ -26,47 +27,73 @@ class StageComparison extends ModelData
     }
 
     /**
+     * Whether there is anything to show. Doesn't build any edit forms.
+     */
+    public function hasDifferences(): bool
+    {
+        return $this->getDifferences()->valid();
+    }
+
+    /**
      * One entry per record that differs, the main record first.
      *
      * @return ArrayList<ArrayData>
      */
     public function getItems(): ArrayList
     {
-        $draftRecords = $this->collect(Versioned::DRAFT);
-        $liveRecords = $this->collect(Versioned::LIVE);
-        $shownAsField = $this->getHasOneKeys([...array_values($draftRecords), ...array_values($liveRecords)]);
         $items = ArrayList::create();
-
-        foreach ($draftRecords as $key => $draft) {
-            $live = $liveRecords[$key] ?? null;
-            $status = match (true) {
-                $live && $live->Version !== $draft->Version => 'modified',
-                $live !== null => null,
-                $draft->isPublished() => 'linked',
-                default => 'new',
-            };
-            if ($status === null
-                || ($status === 'linked' && isset($shownAsField[$key]))
-                || !$draft->canView()
-            ) {
-                continue;
-            }
-
-            $comparison = $status === 'linked' ? null : FieldComparison::create($draft, $live);
-            $item = $this->makeItem($draft, $status, $comparison);
-            // Leave out records that were saved again without a real change
-            if ($status !== 'modified' || $item->Fields->exists() || $item->HiddenFields) {
-                $items->push($item);
-            }
-        }
-
-        foreach (array_diff_key($liveRecords, $draftRecords, $shownAsField) as $live) {
-            if ($live->canView()) {
-                $items->push($this->makeItem($live, 'removed'));
-            }
+        foreach ($this->getDifferences() as [$status, $record, $comparison]) {
+            $items->push($this->makeItem($record, $status, $comparison));
         }
 
         return $items;
+    }
+
+    /**
+     * @return Generator<array{string, DataObject, ?FieldComparison}>
+     */
+    private function getDifferences(): Generator
+    {
+        $draftRecords = $this->collect(Versioned::DRAFT);
+        $liveRecords = $this->collect(Versioned::LIVE);
+        // Swapping a has_one, such as an image, already shows as a changed field
+        $draftHasOnes = $this->getHasOneKeys($draftRecords);
+        $liveHasOnes = $this->getHasOneKeys($liveRecords);
+        $swappedIn = array_diff_key($draftHasOnes, $liveHasOnes);
+        $swappedOut = array_diff_key($liveHasOnes, $draftHasOnes);
+
+        foreach ($draftRecords as $key => $draft) {
+            $live = $liveRecords[$key] ?? null;
+            if (!$this->canView($draft, Versioned::DRAFT) || ($live && !$this->canView($live, Versioned::LIVE))) {
+                continue;
+            }
+
+            if ($live) {
+                $comparison = FieldComparison::create($draft, $live);
+                if ($live->Version !== $draft->Version && $comparison->hasChanges()) {
+                    yield ['modified', $draft, $comparison];
+                }
+            } elseif (!$draft->isPublished()) {
+                yield ['new', $draft, FieldComparison::create($draft)];
+            } elseif (!isset($swappedIn[$key])) {
+                yield ['linked', $draft, null];
+            }
+        }
+
+        foreach (array_diff_key($liveRecords, $draftRecords, $swappedOut) as $live) {
+            if ($this->canView($live, Versioned::LIVE)) {
+                yield ['removed', $live, null];
+            }
+        }
+    }
+
+    private function canView(DataObject $record, string $stage): bool
+    {
+        return Versioned::withVersionedMode(function () use ($record, $stage): bool {
+            Versioned::set_stage($stage);
+
+            return (bool) $record->canView();
+        });
     }
 
     public function forTemplate(): string
@@ -95,8 +122,7 @@ class StageComparison extends ModelData
     }
 
     /**
-     * Keys of records that a has_one points to. Swapping one of those, such as an image,
-     * already shows as a changed field.
+     * Keys of records that a has_one points to.
      *
      * @param DataObject[] $records
      * @return array<string, true>

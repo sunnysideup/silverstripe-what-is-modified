@@ -2,11 +2,17 @@
   // The CMS replaces forms without reloading the page, so listen on the document
   document.addEventListener('click', (event) => {
     const button = event.target.closest?.('[data-what-is-modified]');
-    if (button) {
+    if (button && isDiffUrl(button.dataset.whatIsModified)) {
       event.preventDefault();
       open(button);
     }
   });
+
+  // Only handle buttons that point to this module's dialog
+  function isDiffUrl(url) {
+    const { origin, pathname } = new URL(url, document.baseURI);
+    return origin === window.location.origin && /\/what-is-modified\/diff\/[\w-]+\/\d+$/.test(pathname);
+  }
 
   async function open(button) {
     const { whatIsModified: url, close, loading, error, unsaved } = button.dataset;

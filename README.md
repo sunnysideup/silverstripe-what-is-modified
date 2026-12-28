@@ -27,7 +27,8 @@ It opens a dialog showing what differs between the draft and the live version.
 
 - Works for every record with draft and live stages: pages, records in a `GridField` or `ModelAdmin`, and files.
 - Only appears when there is something to publish, on the record itself or on something it `owns`, such as content blocks.
-- Compares nothing until it is clicked.
+- Only does a quick content check when the form opens, and only if the version numbers differ.
+  The differences are worked out when it is clicked.
 
 ### Installation
 
@@ -47,6 +48,7 @@ vendor/bin/sake db:build --flush
 - Changed fields that aren't in the edit form are listed by name only, as they may be hidden on purpose.
 - If a change to formatted content can't be seen, such as a new link target, the HTML source is compared.
 - Owned records are marked as modified, new, added here or removed.
+- Password and hidden fields are listed by name only.
 - People only see records that they can view.
 
 ### Configuration
@@ -57,6 +59,15 @@ Leave out more fields:
 Sunnysideup\WhatIsModified\Model\FieldComparison:
   ignored_fields:
     - Sort
+```
+
+Silverstripe marks a record as modified when the draft was saved again, even if nothing changed.
+This module compares the content too, so such records count as published for people who can view drafts.
+To go back to the standard behaviour:
+
+```yaml
+Sunnysideup\WhatIsModified\Model\FieldComparison:
+  ignore_identical_versions: false
 ```
 
 Remove the button from one kind of editor, for example files:

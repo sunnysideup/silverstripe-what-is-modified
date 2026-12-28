@@ -28,6 +28,12 @@ class SafeHtmlTest extends SapphireTest
         $this->assertStringNotContainsString('evil', SafeHtml::create()->clean($html));
     }
 
+    public function testKeepsElementsAndTextOnly(): void
+    {
+        $html = '<p>Hi</p><!-- note --><?note ?>';
+        $this->assertSame('<p>Hi</p>', trim(SafeHtml::create()->clean($html)));
+    }
+
     public function testKeepsFormatting(): void
     {
         $html = '<p>A <strong>bold</strong> <ins>word</ins></p>';

@@ -6,7 +6,10 @@ use SilverStripe\Assets\Image;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Convert;
 use SilverStripe\Core\Injector\Injectable;
+use SilverStripe\Forms\ConfirmedPasswordField;
 use SilverStripe\Forms\FormField;
+use SilverStripe\Forms\HiddenField;
+use SilverStripe\Forms\PasswordField;
 use SilverStripe\Forms\SelectField;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
@@ -15,8 +18,10 @@ use SilverStripe\ORM\FieldType\DBBoolean;
 use SilverStripe\ORM\FieldType\DBCurrency;
 use SilverStripe\ORM\FieldType\DBDate;
 use SilverStripe\ORM\FieldType\DBField;
+use SilverStripe\ORM\FieldType\DBForeignKey;
 use SilverStripe\ORM\FieldType\DBHTMLText;
 use SilverStripe\ORM\FieldType\DBHTMLVarchar;
+use SilverStripe\ORM\FieldType\DBMoney;
 use SilverStripe\ORM\FieldType\DBTime;
 use SilverStripe\Versioned\Versioned;
 use SilverStripe\View\Parsers\HtmlDiff;
@@ -31,15 +36,19 @@ class FieldComparison
     use Injectable;
 
     /**
-     * Fields that are never shown. Can be extended in YAML.
+     * Fields that say nothing about the content.
      */
-    private static array $ignored_fields = [
-        'ID',
-        'RecordID',
-        'Version',
-        'Created',
-        'LastEdited',
-    ];
+    private const array SYSTEM_FIELDS = ['ID', 'RecordID', 'Version', 'Created', 'LastEdited'];
+
+    /**
+     * Other fields to leave out of the comparison.
+     */
+    private static array $ignored_fields = [];
+
+    /**
+     * Don't treat a record as modified when its draft and live content are the same.
+     */
+    private static bool $ignore_identical_versions = true;
 
     /**
      * @var array<string, FormField>|null
@@ -50,6 +59,14 @@ class FieldComparison
         private readonly DataObject $draft,
         private readonly ?DataObject $live = null
     ) {
+    }
+
+    /**
+     * A quick check that doesn't build the edit form.
+     */
+    public function hasChanges(bool $includeIgnoredFields = false): bool
+    {
+        return (bool) $this->getChangedFieldNames($includeIgnoredFields);
     }
 
     /**
@@ -64,14 +81,13 @@ class FieldComparison
             return ArrayList::create();
         }
 
-        $formFields = $this->getFormFields();
         $entries = [];
 
         foreach ($changed as $name) {
             $relation = $this->getHasOneName($name);
-            $formField = $formFields[$name] ?? $formFields[$relation] ?? null;
+            $formField = $this->findFormField($name, $relation);
             if ($formField) {
-                $entries[$formField->getName()] = ArrayData::create([
+                $entries[$formField->getName()][] = ArrayData::create([
                     'Name' => $name,
                     'Title' => $this->getLabel($name, $relation, $formField),
                     'Diff' => DBField::create_field('HTMLFragment', $this->getDiff($name, $relation, $formField)),
@@ -80,11 +96,11 @@ class FieldComparison
         }
 
         $ordered = array_map(
-            fn (FormField $field) => $entries[$field->getName()] ?? null,
-            array_values($formFields)
+            fn (FormField $field) => $entries[$field->getName()] ?? [],
+            array_values($this->getFormFields())
         );
 
-        return ArrayList::create(array_values(array_filter($ordered)));
+        return ArrayList::create(array_merge(...$ordered));
     }
 
     /**
@@ -98,11 +114,10 @@ class FieldComparison
             return '';
         }
 
-        $formFields = $this->getFormFields();
         $labels = [];
         foreach ($this->getChangedFieldNames() as $name) {
             $relation = $this->getHasOneName($name);
-            if (!isset($formFields[$name]) && !isset($formFields[$relation])) {
+            if (!$this->findFormField($name, $relation)) {
                 $labels[] = $this->getLabel($name, $relation, null);
             }
         }
@@ -113,11 +128,13 @@ class FieldComparison
     /**
      * @return string[]
      */
-    private function getChangedFieldNames(): array
+    private function getChangedFieldNames(bool $includeIgnoredFields = false): array
     {
         $draft = $this->draft->toMap();
         $live = $this->live?->toMap() ?? [];
-        $ignored = static::config()->get('ignored_fields');
+        $ignored = $includeIgnoredFields
+            ? self::SYSTEM_FIELDS
+            : [...self::SYSTEM_FIELDS, ...static::config()->get('ignored_fields')];
         $changed = [];
 
         foreach (array_keys($draft + $live) as $name) {
@@ -125,10 +142,7 @@ class FieldComparison
             if (in_array($name, $ignored, true) || !$this->getDBField($name)) {
                 continue;
             }
-            // NULL, '' and 0 all count as empty
-            $from = $live[$name] ?? null ?: '';
-            $to = $draft[$name] ?? null ?: '';
-            if ((string) $from !== (string) $to) {
+            if ($this->normalise($name, $live[$name] ?? null) !== $this->normalise($name, $draft[$name] ?? null)) {
                 $changed[] = $name;
             }
         }
@@ -137,6 +151,21 @@ class FieldComparison
     }
 
     /**
+     * An empty text field can be NULL or '', and an unticked checkbox or empty relation NULL or 0.
+     */
+    private function normalise(string $name, mixed $value): string
+    {
+        $field = $this->getDBField($name);
+        if (!$value && ($field instanceof DBBoolean || $field instanceof DBForeignKey)) {
+            return '';
+        }
+
+        return is_scalar($value) ? (string) $value : (string) json_encode($value ?? '');
+    }
+
+    /**
+     * The fields whose values may be shown.
+     *
      * @return array<string, FormField>
      */
     private function getFormFields(): array
@@ -150,7 +179,29 @@ class FieldComparison
             $fields += $this->draft->getSettingsFields()->dataFields();
         }
 
+        $fields = array_filter($fields, fn (FormField $field) => !$field instanceof HiddenField
+            && !$field instanceof PasswordField
+            && !$field instanceof ConfirmedPasswordField);
+
         return $this->formFields = $fields;
+    }
+
+    private function findFormField(string $name, string $relation): ?FormField
+    {
+        $formFields = $this->getFormFields();
+        $formField = $formFields[$name] ?? $formFields[$relation] ?? null;
+        if ($formField) {
+            return $formField;
+        }
+
+        // Money has one form field for several database fields
+        foreach ($formFields as $fieldName => $candidate) {
+            if (str_starts_with($name, $fieldName) && $this->draft->dbObject($fieldName) instanceof DBMoney) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     private function getHasOneName(string $fieldName): string
@@ -169,7 +220,8 @@ class FieldComparison
 
     private function getLabel(string $name, string $relation, ?FormField $formField): string
     {
-        $title = $formField ? trim(strip_tags((string) $formField->Title())) : '';
+        $isWholeField = $formField && in_array($formField->getName(), [$name, $relation], true);
+        $title = $isWholeField ? trim(strip_tags((string) $formField->Title())) : '';
 
         return $title ?: $this->draft->fieldLabel($relation ?: $name);
     }

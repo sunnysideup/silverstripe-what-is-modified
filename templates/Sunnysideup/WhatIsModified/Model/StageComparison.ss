@@ -27,5 +27,5 @@
         </section>
     <% end_loop %>
 <% else %>
-    <p><%t Sunnysideup\WhatIsModified\Model\StageComparison.NONE 'The content is the same. The draft was saved again after it was last published, but no fields differ.' %></p>
+    <p><%t Sunnysideup\WhatIsModified\Model\StageComparison.NONE 'Nothing that you can see differs between the draft and the live version.' %></p>
 <% end_if %>

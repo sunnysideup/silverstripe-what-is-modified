@@ -3,6 +3,7 @@
 namespace Sunnysideup\WhatIsModified\Model;
 
 use DOMElement;
+use DOMXPath;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Injector\Injectable;
 use SilverStripe\View\Parsers\HTMLValue;
@@ -40,6 +41,12 @@ class SafeHtml
         $body = $value->getBody();
         if (!$body) {
             return '';
+        }
+
+        // Keep elements and text only
+        $xpath = new DOMXPath($body->ownerDocument);
+        foreach ($xpath->query('.//node()[not(self::*) and not(self::text())]', $body) as $node) {
+            $node->parentNode->removeChild($node);
         }
 
         // A copy, as the list changes while elements are removed

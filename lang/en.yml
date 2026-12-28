@@ -15,7 +15,7 @@ en:
     LINKED: 'Added here'
     MODIFIED: Modified
     NEW: New
-    NONE: 'The content is the same. The draft was saved again after it was last published, but no fields differ.'
+    NONE: 'Nothing that you can see differs between the draft and the live version.'
     ONDRAFT: 'In the draft'
     ONLIVE: 'Live now'
     REMOVED: Removed

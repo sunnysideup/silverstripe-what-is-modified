@@ -26,6 +26,7 @@ class StageComparisonTest extends SapphireTest
     {
         parent::setUp();
         Versioned::set_stage(Versioned::DRAFT);
+        $this->logInWithPermission('ADMIN');
 
         $this->record = TestRecord::create([
             'Title' => 'Old title',
@@ -120,6 +121,46 @@ class StageComparisonTest extends SapphireTest
         $this->record->write();
 
         $this->assertCount(0, StageComparison::create($this->record)->getItems());
+        $this->assertFalse(DiffButton::create()->isNeededFor($this->record));
+        $this->assertFalse($this->record->isModifiedOnDraft());
+        $this->assertArrayNotHasKey('modified', $this->record->getStatusFlags(false));
+    }
+
+    public function testDraftAccessWithIdenticalContent(): void
+    {
+        $this->record->Title = 'Something else';
+        $this->record->write();
+        $this->record->Title = 'Old title';
+        $this->record->write();
+
+        $this->logOut();
+        $this->assertTrue($this->record->stagesDiffer());
+        $this->assertFalse($this->record->canViewVersioned());
+    }
+
+    public function testEmptyValues(): void
+    {
+        $this->record->Secret = '';
+        $this->record->write();
+        $this->record->publishSingle();
+
+        $this->record->Secret = null;
+        $this->record->write();
+        $this->assertFalse($this->record->isModifiedOnDraft());
+
+        $this->record->Secret = '0';
+        $this->record->write();
+        $this->assertTrue($this->record->isModifiedOnDraft());
+    }
+
+    public function testPasswordFieldsAreListedByNameOnly(): void
+    {
+        $this->record->Password = 'new-password';
+        $this->record->write();
+
+        $html = StageComparison::create($this->record)->forTemplate();
+        $this->assertStringContainsString('Password', $html);
+        $this->assertStringNotContainsString('new-password', $html);
     }
 
     public function testRecordsThatCannotBeViewedAreLeftOut(): void

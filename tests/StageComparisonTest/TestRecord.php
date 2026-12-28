@@ -4,6 +4,7 @@ namespace Sunnysideup\WhatIsModified\Tests\StageComparisonTest;
 
 use SilverStripe\Dev\TestOnly;
 use SilverStripe\Forms\FieldList;
+use SilverStripe\Forms\PasswordField;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\Versioned\Versioned;
 
@@ -16,6 +17,7 @@ class TestRecord extends DataObject implements TestOnly
         'Content' => 'HTMLText',
         'Active' => 'Boolean',
         'Secret' => 'Varchar',
+        'Password' => 'Varchar',
     ];
 
     private static array $has_many = [
@@ -34,6 +36,7 @@ class TestRecord extends DataObject implements TestOnly
     {
         $fields = parent::getCMSFields();
         $fields->removeByName('Secret');
+        $fields->replaceField('Password', PasswordField::create('Password'));
 
         return $fields;
     }

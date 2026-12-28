@@ -45,7 +45,8 @@ class DiffButton
 
     /**
      * True for a record with draft and live stages that is on both, where the record
-     * or something it owns has changes that are not live yet.
+     * or something it owns has content that is not live yet. Saving a draft again without
+     * a real change gives it a new version number, but doesn't count.
      */
     public function isNeededFor(DataObject $record): bool
     {
@@ -53,7 +54,9 @@ class DiffButton
             && $record->isInDB()
             && $record->isPublished()
             && $record->isOnDraft()
-            && $record->stagesDifferRecursive();
+            // Quick check on version numbers, before looking at the content
+            && $record->stagesDifferRecursive()
+            && StageComparison::create($record)->hasDifferences();
     }
 
     public static function isStaged(DataObject $record): bool
@@ -67,7 +70,7 @@ class DiffButton
 
         return HTML::createTag('button', [
             'type' => 'button',
-            'class' => 'btn btn-secondary font-icon-search what-is-modified-button',
+            'class' => 'btn btn-secondary font-icon-edit-list what-is-modified-button',
             'aria-haspopup' => 'dialog',
             'title' => _t(self::class . '.DESCRIPTION', 'Show the differences between draft and live'),
             'data-what-is-modified' => WhatIsModifiedController::singleton()->getDiffLink($record),
